@@ -17,7 +17,12 @@ jobs:
           node-version: '24'
       - run: node check.mjs
       - if: github.event_name != 'schedule'
-        run: mkdir -p site && cp index.html site/index.html
+        run: |
+          mkdir -p site
+          cp index.html site/index.html
+          for version in cic-v*.html; do
+            if [ -f "$version" ]; then cp -- "$version" site/; fi
+          done
       - if: github.event_name != 'schedule'
         uses: actions/upload-pages-artifact@v4
         with:
