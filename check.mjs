@@ -33,6 +33,10 @@ getElementById('dyn-intensity').value = '75';
 getElementById('dyn-kind').value = '1';
 getElementById('byte').value = '178';
 let frame;
+for (const [id, value] of Object.entries({
+  'en-pin': 70, 'en-nin': 30, 'en-decay': .38, 'en-diff': 1.6, 'en-cancel': 0,
+  'flow-rate': 1, 'flow-target': 50, 'flow-part': 50,
+})) getElementById(id).value = String(value);
 const browser = {
   document: { getElementById, createElement, addEventListener() {}, hidden: false },
   window: { addEventListener() {} },
@@ -50,7 +54,7 @@ assert.doesNotMatch(html + getElementById('pattern').textContent, /\p{Script=Cyr
 assert.equal(getElementById('checks').children.length, 6);
 assert.ok(getElementById('checks').children.every(item => item.className === 'pass'));
 assert.equal(getElementById('dyn-tests').className, 'pass');
-assert.match(getElementById('dyn-tests').textContent, /^7\/7 checks passed/);
+assert.match(getElementById('dyn-tests').textContent, /^23\/23 checks passed/);
 assert.equal(getElementById('chapters').children.length, 15);
 assert.equal(getElementById('dyn-kind').children.length, 12);
 assert.equal(getElementById('pair').textContent, '10110010 / 01001101');
@@ -61,4 +65,15 @@ assert.equal(getElementById('dyn-events').textContent, 13);
 assert.equal(getElementById('dyn-log').children.length, 13);
 getElementById('dyn-reset').events.get('click')();
 assert.equal(getElementById('dyn-events').textContent, 0);
-console.log('PASS: 6 structural checks, 7 dynamic checks, English content, CSP hashes, and 12 automatic simulation events.');
+getElementById('flow-isolate').events.get('click')();
+getElementById('en-send').events.get('click')();
+const total = getElementById('flow-total').textContent;
+assert.equal(total, '30.000');
+getElementById('flow-to-n').events.get('click')();
+assert.equal(getElementById('flow-total').textContent, total);
+assert.ok(Number(getElementById('flow-pn').textContent) > 0);
+getElementById('flow-move-group').events.get('click')();
+assert.equal(getElementById('flow-total').textContent, total);
+assert.ok(Number(getElementById('en-error').textContent) < 1e-8);
+console.log('PASS: 6 structural checks, 23 dynamic checks, automatic events, lossless transfers, and CSP.');
+
