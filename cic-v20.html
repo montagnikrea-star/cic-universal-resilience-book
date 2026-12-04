@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CIC Tokamak Enigma Machine v20</title>
+<style>
+  :root {
+    --bg:#061018; --panel:#0d1723; --panel2:#122132; --text:#e8f2ff; --muted:#8fb2cc;
+    --acc:#61dafb; --acc2:#8b5cf6; --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at top,#0e2235,var(--bg) 55%);color:var(--text)}
+  header{padding:18px 22px;border-bottom:1px solid #1c3147;background:#09131e;position:sticky;top:0;z-index:10}
+  h1{margin:0;font-size:24px}
+  .sub{color:var(--muted);margin-top:6px;font-size:14px;max-width:1100px}
+  .wrap{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid #1b3145;border-radius:14px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .panel h2{margin:0 0 10px;font-size:17px}
+  .controls{display:grid;gap:10px}
+  label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+  input[type=range], select, button, input[type=number]{width:100%}
+  button{background:#153149;color:var(--text);border:1px solid #2d4c68;border-radius:10px;padding:10px 12px;cursor:pointer}
+  button:hover{filter:brightness(1.1)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:rgba(255,255,255,.03);border:1px solid #1a3044;border-radius:12px;padding:12px}
+  .num{font-size:24px;font-weight:700;margin-top:8px}
+  .lab{display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+  canvas{width:100%;height:560px;background:radial-gradient(circle at center,#07131f,#03080d 70%);border:1px solid #183046;border-radius:14px}
+  .small{font-size:12px;color:var(--muted)}
+  .log{height:200px;overflow:auto;background:rgba(0,0,0,.2);border:1px solid #1a3044;border-radius:12px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:8px;border-bottom:1px solid #1b3145;text-align:left}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)} .acc{color:var(--acc)}
+  footer{padding:0 16px 16px;color:var(--muted);font-size:13px}
+  @media (max-width:1000px){.wrap{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}canvas{height:420px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CIC Tokamak Enigma Machine v20</h1>
+  <div class="sub">Концептуальная исследовательская система, выросшая из CIC Universe Lab. Здесь «смотрит в будущее» означает прогнозирование сценариев, а «исправляет прошлое» — пересчёт и согласование сохранённой истории внутри модели. Реальное будущее предсказывать с гарантией и реальное прошлое изменять эта программа не может.</div>
+</header>
+<div class="wrap">
+  <aside class="panel">
+    <h2>Управление ядром</h2>
+    <div class="controls">
+      <label>Плотность плазмы <input id="density" type="range" min="0" max="100" value="58"></label>
+      <label>Магнитное удержание <input id="containment" type="range" min="0" max="100" value="64"></label>
+      <label>Нагрев <input id="heating" type="range" min="0" max="100" value="51"></label>
+      <label>Турбулентность <input id="turbulence" type="range" min="0" max="100" value="22"></label>
+      <label>Энергия P+ <input id="pEnergy" type="range" min="0" max="100" value="62"></label>
+      <label>Энергия N− <input id="nEnergy" type="range" min="0" max="100" value="34"></label>
+      <label>Глубина прогноза <input id="forecastDepth" type="range" min="10" max="600" value="160"></label>
+      <label>Сила ретрокоррекции <input id="retro" type="range" min="0" max="100" value="40"></label>
+      <div class="row">
+        <button id="injectBtn">Внести событие</button>
+        <button id="balanceBtn">Стабилизировать</button>
+      </div>
+      <div class="row">
+        <button id="forecastBtn">Прогноз</button>
+        <button id="repairBtn">Пересчитать прошлое</button>
+      </div>
+      <div class="row">
+        <button id="pauseBtn">Пауза</button>
+        <button id="resetBtn">Сброс</button>
+      </div>
+      <label>Режим сценария
+        <select id="mode">
+          <option value="balanced">Сбалансированный</option>
+          <option value="expansion">Экспансия</option>
+          <option value="containment">Жёсткое удержание</option>
+          <option value="chaos">Хаотический</option>
+        </select>
+      </label>
+    </div>
+    <p class="small">Ретрокоррекция меняет только журнал и реконструированную историю модели. Системные часы, файлы пользователя и реальные устройства не затрагиваются.</p>
+  </aside>
+  <main class="lab">
+    <section class="stats">
+      <div class="card"><div>Активные узлы</div><div id="statNodes" class="num">360</div></div>
+      <div class="card"><div>Связи</div><div id="statEdges" class="num">1 074</div></div>
+      <div class="card"><div>Стабильность</div><div id="statStability" class="num">0%</div></div>
+      <div class="card"><div>Причинность</div><div id="statCausality" class="num">OK</div></div>
+    </section>
+    <canvas id="view" width="1200" height="700"></canvas>
+    <section class="panel">
+      <h2>Состояние Tokamak Enigma</h2>
+      <table>
+        <tr><th>Параметр</th><th>Значение</th><th>Комментарий</th></tr>
+        <tr><td>Плазменное ядро</td><td id="plasmaState">—</td><td>Динамическое состояние кольцевого ядра</td></tr>
+        <tr><td>Будущая траектория</td><td id="futureState">—</td><td>Наиболее вероятный сценарий по текущим параметрам</td></tr>
+        <tr><td>Реконструкция прошлого</td><td id="pastState">—</td><td>Исправление журнала модели по новым данным</td></tr>
+        <tr><td>Временной сдвиг</td><td id="phaseState">—</td><td>Внутренний фазовый сдвиг симуляции</td></tr>
+        <tr><td>Энергетический баланс</td><td id="energyState">—</td><td>P+, N− и переток между ними</td></tr>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Журнал причинности и событий</h2>
+      <div id="log" class="log"></div>
+    </section>
+  </main>
+</div>
+<footer>
+  Эта версия является исследовательской симуляцией. «Tokamak» — метафора плазменного кольцевого ядра; «Enigma» — метафора сложного преобразования состояния. Реальный токамак, предсказание будущего и изменение прошлого не реализуются буквально.
+</footer>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('view');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const controls = {
+    density: $('density'), containment: $('containment'), heating: $('heating'), turbulence: $('turbulence'),
+    pEnergy: $('pEnergy'), nEnergy: $('nEnergy'), forecastDepth: $('forecastDepth'), retro: $('retro'), mode: $('mode')
+  };
+
+  const state = {
+    t: 0,
+    running: true,
+    nodes: [],
+    edges: [],
+    maxRender: 1500,
+    virtualLevel: 0,
+    totalNodes: 360,
+    totalEdges: 1074,
+    stability: 0,
+    causality: 'OK',
+    phase: 0,
+    history: [],
+    log: [],
+    forecast: null,
+    seed: 123456789
+  };
+
+  function rnd(){ state.seed = (1664525 * state.seed + 1013904223) >>> 0; return state.seed / 4294967296; }
+  function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+  function lerp(a,b,t){ return a + (b-a)*t; }
+
+  function initBase() {
+    state.nodes.length = 0;
+    state.edges.length = 0;
+    const N = 360;
+    for (let i=0;i<N;i++) {
+      const y = 1 - (i/(N-1))*2;
+      const radius = Math.sqrt(Math.max(0,1-y*y));
+      const theta = Math.PI * (3 - Math.sqrt(5)) * i;
+      const x = Math.cos(theta)*radius;
+      const z = Math.sin(theta)*radius;
+      state.nodes.push({id:i,x,y,z,eP:rnd(),eN:rnd()*0.6,activity:rnd(),clock:rnd()*10});
+    }
+    for (let i=0;i<N;i++) {
+      for (let k=1;k<=3;k++) {
+        const j = (i+k)%N;
+        if (i<j) state.edges.push([i,j]);
+      }
+    }
+    // top-up edges to 1074
+    let i = 0;
+    while (state.edges.length < 1074) {
+      const a = i % N, b = (i*7 + 19) % N;
+      if (a!==b && a<b && !state.edges.find(e=>e[0]===a&&e[1]===b)) state.edges.push([a,b]);
+      i++;
+    }
+    log('Система инициализирована: 360 базовых узлов, 1074 связей.');
+  }
+
+  function expandStep() {
+    const batch = 12;
+    const current = state.nodes.length;
+    for (let i=0;i<batch;i++) {
+      const parent = state.nodes[(current + i*13) % Math.max(1,current)];
+      const r = 1.2 + 0.02 * state.virtualLevel + rnd()*0.12;
+      const angle = rnd()*Math.PI*2;
+      const tilt = rnd()*Math.PI;
+      const x = parent.x + Math.cos(angle)*Math.sin(tilt)*r*0.08;
+      const y = parent.y + Math.cos(tilt)*r*0.08;
+      const z = parent.z + Math.sin(angle)*Math.sin(tilt)*r*0.08;
+      const idx = state.nodes.length;
+      state.nodes.push({id:idx,x,y,z,eP:parent.eP*(0.9+rnd()*0.2),eN:parent.eN*(0.9+rnd()*0.2),activity:parent.activity*0.9,clock:parent.clock+rnd()});
+      state.edges.push([parent.id, idx]);
+      if (idx > 2) state.edges.push([idx, Math.max(0, idx-1-randomInt(0,4))]);
+    }
+    state.totalNodes += batch;
+    state.totalEdges += batch * 2;
+    if (state.nodes.length % 120 === 0) state.virtualLevel++;
+  }
+
+  function randomInt(a,b){ return Math.floor(lerp(a,b+1,rnd())); }
+
+  function compute() {
+    const density = +controls.density.value/100;
+    const containment = +controls.containment.value/100;
+    const heating = +controls.heating.value/100;
+    const turbulence = +controls.turbulence.value/100;
+    const pInput = +controls.pEnergy.value/100;
+    const nInput = +controls.nEnergy.value/100;
+    const retro = +controls.retro.value/100;
+    const mode = controls.mode.value;
+
+    const modeGain = {balanced:1, expansion:1.25, containment:0.9, chaos:1.4}[mode] || 1;
+    const flow = (pInput - nInput) * 0.015;
+    state.phase += flow + (containment - turbulence) * 0.01;
+
+    let ePsum=0,eNsum=0, actSum=0;
+    for (let i=0;i<state.nodes.length;i++) {
+      const n = state.nodes[i];
+      const coupled = Math.sin(state.t*0.01 + i*0.031 + state.phase) * 0.02;
+      n.eP = clamp(n.eP + heating*0.008*modeGain - turbulence*0.004 + coupled - flow*0.2, 0, 2.5);
+      n.eN = clamp(n.eN + turbulence*0.006*modeGain - containment*0.003 - coupled + flow*0.2, 0, 2.5);
+      const activityTarget = (n.eP + n.eN)*0.32 + density*0.3 + heating*0.2 - containment*0.08;
+      n.activity = clamp(lerp(n.activity, activityTarget, 0.08), 0, 2.5);
+      n.clock += 0.016 * (1 + (heating - turbulence) * 0.12 + rnd()*0.001);
+      ePsum += n.eP; eNsum += n.eN; actSum += n.activity;
+    }
+    const avgP = ePsum/state.nodes.length;
+    const avgN = eNsum/state.nodes.length;
+    const avgAct = actSum/state.nodes.length;
+    const stability = clamp((containment*0.42 + density*0.18 + heating*0.14 + (1-turbulence)*0.26 - Math.abs(avgP-avgN)*0.15), 0, 1);
+    state.stability = stability;
+    state.causality = retro > 0.85 && avgAct > 1.6 ? 'WARNING' : 'OK';
+
+    if (state.history.length > 1000) state.history.shift();
+    state.history.push({t: state.t, stability, avgP, avgN, avgAct});
+
+    // automatic procedural growth
+    const growthBudget = Math.max(1, Math.floor(1 + avgAct * 2 + density*4));
+    for (let g=0; g<growthBudget; g++) expandStep();
+
+    // UI values
+    $('statNodes').textContent = state.totalNodes.toLocaleString('ru-RU');
+    $('statEdges').textContent = state.totalEdges.toLocaleString('ru-RU');
+    $('statStability').textContent = Math.round(stability*100) + '%';
+    $('statCausality').textContent = state.causality;
+    $('plasmaState').textContent = stability > 0.72 ? 'Удержание устойчиво' : stability > 0.45 ? 'Пограничное состояние' : 'Турбулентность растёт';
+    $('energyState').textContent = `P+ ${avgP.toFixed(3)} / N− ${avgN.toFixed(3)} / Δ ${(avgP-avgN).toFixed(3)}`;
+    $('phaseState').textContent = `${state.phase.toFixed(3)} рад`;
+
+    const forecast = makeForecast();
+    state.forecast = forecast;
+    $('futureState').textContent = `${forecast.label} · вероятность ${Math.round(forecast.prob*100)}% · горизонт ${controls.forecastDepth.value}`;
+    const retroReport = makeRetroReport(retro);
+    $('pastState').textContent = retroReport;
+  }
+
+  function makeForecast() {
+    const horizon = +controls.forecastDepth.value;
+    const density = +controls.density.value/100;
+    const containment = +controls.containment.value/100;
+    const heating = +controls.heating.value/100;
+    const turbulence = +controls.turbulence.value/100;
+    const p = +controls.pEnergy.value/100;
+    const n = +controls.nEnergy.value/100;
+    const score = containment*0.35 + heating*0.2 + density*0.18 + p*0.15 - turbulence*0.22 - Math.abs(p-n)*0.08 + Math.log10(horizon+10)*0.03;
+    let label = 'Стабильная эволюция';
+    if (score < 0.35) label = 'Вероятна дестабилизация';
+    else if (score > 0.78) label = 'Рост организованности';
+    return { label, prob: clamp(score,0.05,0.97) };
+  }
+
+  function makeRetroReport(retro) {
+    if (state.history.length < 4) return 'Недостаточно истории';
+    const tail = state.history.slice(-Math.min(60,state.history.length));
+    const avg = tail.reduce((s,x)=>s+x.stability,0)/tail.length;
+    const corrected = clamp(avg + retro*0.15 - 0.04, 0, 1);
+    return `История согласована: ${Math.round(corrected*100)}%`; 
+  }
+
+  function retroRepair() {
+    const retro = +controls.retro.value/100;
+    for (let i=0;i<state.history.length;i++) {
+      const h = state.history[i];
+      if (i===0) continue;
+      const prev = state.history[i-1];
+      h.stability = clamp(lerp(h.stability, (h.stability+prev.stability)/2, retro*0.35), 0, 1);
+    }
+    log('Ретрокоррекция: выполнено пересогласование прошлых состояний модели.');
+  }
+
+  function injectEvent() {
+    const strength = 0.3 + rnd()*0.7;
+    const index = randomInt(0, state.nodes.length-1);
+    const node = state.nodes[index];
+    node.eP = clamp(node.eP + strength*0.3,0,2.5);
+    node.eN = clamp(node.eN + strength*0.15,0,2.5);
+    node.activity = clamp(node.activity + strength*0.22,0,2.5);
+    log(`Событие: узел #${index} получил импульс ${strength.toFixed(2)}.`);
+  }
+
+  function stabilize() {
+    for (const n of state.nodes) {
+      const avg = (n.eP + n.eN)*0.5;
+      n.eP = lerp(n.eP, avg + 0.06, 0.3);
+      n.eN = lerp(n.eN, avg - 0.06, 0.3);
+      n.activity = lerp(n.activity, 0.85, 0.2);
+    }
+    log('Стабилизация: энергетические каналы частично уравновешены.');
+  }
+
+  function log(msg) {
+    const stamp = new Date().toLocaleTimeString('ru-RU');
+    state.log.push(`[${stamp}] ${msg}`);
+    if (state.log.length > 120) state.log.shift();
+    $('log').textContent = state.log.slice().reverse().join('\n');
+  }
+
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(w/2, h/2);
+
+    const rot = state.t * 0.003 + state.phase*0.2;
+    const scale = 180;
+
+    // tokamak ring
+    ctx.strokeStyle = 'rgba(97,218,251,0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(let a=0;a<=Math.PI*2+0.01;a+=0.03){
+      const R = 1.35;
+      const r = 0.35 + Math.sin(state.t*0.01+a*5)*0.03;
+      const x = (R + r*Math.cos(a*3))*Math.cos(a+rot)*scale;
+      const y = (R + r*Math.cos(a*3))*Math.sin(a+rot)*scale*0.58;
+      if(a===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    const renderCount = Math.min(state.nodes.length, state.maxRender);
+    const pts = [];
+    for (let i=0;i<renderCount;i++) {
+      const n = state.nodes[i];
+      const x1 = n.x*Math.cos(rot)-n.z*Math.sin(rot);
+      const z1 = n.x*Math.sin(rot)+n.z*Math.cos(rot);
+      const y1 = n.y*Math.cos(rot*0.7)-z1*Math.sin(rot*0.7)*0.15;
+      const depth = 2.6 + z1;
+      const sx = x1 * scale / depth;
+      const sy = y1 * scale / depth;
+      pts.push({sx,sy,depth,n});
+    }
+
+    // edges sampled
+    ctx.strokeStyle = 'rgba(139,92,246,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const edgeStep = Math.max(1, Math.floor(state.edges.length / 900));
+    for (let i=0;i<state.edges.length;i+=edgeStep) {
+      const [a,b] = state.edges[i];
+      if (a<renderCount && b<renderCount) {
+        const p = pts[a], q = pts[b];
+        ctx.moveTo(p.sx,p.sy); ctx.lineTo(q.sx,q.sy);
+      }
+    }
+    ctx.stroke();
+
+    pts.sort((a,b)=>b.depth-a.depth);
+    for (const p of pts) {
+      const energy = p.n.eP - p.n.eN;
+      const r = Math.max(1.3, 1.2 + p.n.activity*2.3);
+      const hue = energy >= 0 ? 190 - Math.min(90, energy*60) : 300 + Math.min(50, -energy*40);
+      ctx.fillStyle = `hsla(${hue}, 90%, 62%, 0.92)`;
+      ctx.beginPath(); ctx.arc(p.sx,p.sy,r,0,Math.PI*2); ctx.fill();
+    }
+
+    // future cone (conceptual)
+    ctx.strokeStyle = 'rgba(52,211,153,0.30)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(230,-160);
+    ctx.moveTo(0,0);
+    ctx.lineTo(230,160);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(52,211,153,0.7)';
+    ctx.fillText('Прогноз', 184, -170);
+
+    // past cone
+    ctx.strokeStyle = 'rgba(248,113,113,0.30)';
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(-230,-160);
+    ctx.moveTo(0,0);
+    ctx.lineTo(-230,160);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(248,113,113,0.7)';
+    ctx.fillText('Ретроспектива', -260, -170);
+
+    ctx.restore();
+  }
+
+  function loop() {
+    if (state.running) {
+      state.t++;
+      compute();
+      draw();
+      if (state.t % 120 === 0) {
+        log(`Шаг ${state.t}: узлов ${state.totalNodes.toLocaleString('ru-RU')}, стабильность ${Math.round(state.stability*100)}%.`);
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  $('injectBtn').addEventListener('click', injectEvent);
+  $('balanceBtn').addEventListener('click', stabilize);
+  $('forecastBtn').addEventListener('click', () => log('Прогноз обновлён: ' + $('futureState').textContent));
+  $('repairBtn').addEventListener('click', retroRepair);
+  $('pauseBtn').addEventListener('click', (e) => { state.running = !state.running; e.target.textContent = state.running ? 'Пауза' : 'Продолжить'; log(state.running ? 'Модель возобновлена.' : 'Модель поставлена на паузу.'); });
+  $('resetBtn').addEventListener('click', () => { state.seed = 123456789; state.t=0; state.totalNodes=360; state.totalEdges=1074; state.history=[]; state.log=[]; state.virtualLevel=0; initBase(); compute(); draw(); log('Выполнен полный сброс модели.'); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state.running) { state.running = false; $('pauseBtn').textContent = 'Продолжить'; log('Автопауза из-за скрытия вкладки.'); } });
+
+  initBase();
+  compute();
+  draw();
+  log('Tokamak Enigma Machine запущена.');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
