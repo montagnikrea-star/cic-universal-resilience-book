@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1);
-for(const v of [26,27,28]){
+for(const v of [26,27,28,29]){
   const name='cic-v'+v+'.html';
   assert.ok(html.includes('href="'+name+'"'));
   const saved=readFileSync(new URL('./'+name,import.meta.url),'utf8');
@@ -24,8 +24,9 @@ const open=tab=>byId('nav').events.get('click')({target:{closest(){return {datas
 const document={getElementById:byId,hidden:false,createElement:element,addEventListener(){},querySelectorAll(){return []},querySelector(s){return {click(){open(s.match(/data-tab="([^"]+)"/)[1])}}}};
 const browser={document,window:{},performance,atob,Blob,URL:{createObjectURL(blob){download=blob;return 'blob:local'},revokeObjectURL(){}},setTimeout(fn,d){if(d===0)fn()},requestAnimationFrame(fn){raf=fn;return 1}};
 for(const [,script] of scripts){assert.ok(html.includes('sha256-'+createHash('sha256').update(script).digest('base64')));runInNewContext(script,browser,{timeout:15000});}
-byId('tests').click();console.log(byId('testResult').textContent);assert.match(byId('testResult').textContent,/^78\/78/);assert.doesNotMatch(byId('testResult').textContent,/FAIL/);
-for(let t=10;t<=250;t+=10)raf(t);open('closure');byId('cl-close').click();byId('cl-test').click();assert.match(byId('cl-results').textContent,/^15\/15/);open('world');assert.match(byId('spaceInfo').textContent,/сферичность/i);byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.closure&&p.state.rel&&p.state.fund&&p.state.temporal);assert.ok(p.state.nodes.length>=32);assert.ok(Math.abs(p.state.initial+p.state.source-p.state.lost-p.state.nodes.reduce((s,n)=>s+n.p+n.q,0))<1e-8);console.log('PASS: v28 startup, 78 self-tests, closure controls, spherical Canvas and project export');
+byId('tests').click();console.log(byId('testResult').textContent);assert.match(byId('testResult').textContent,/^98\/98/);assert.doesNotMatch(byId('testResult').textContent,/FAIL/);
+for(let t=10;t<=250;t+=10)raf(t);open('closure');byId('cl-close').click();byId('cl-test').click();assert.match(byId('cl-results').textContent,/^15\/15/);open('world');assert.match(byId('spaceInfo').textContent,/сферичность/i);byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.closure&&p.state.rel&&p.state.fund&&p.state.temporal);assert.ok(p.state.nodes.length>=32);assert.ok(Math.abs(p.state.initial+p.state.source-p.state.lost-p.state.nodes.reduce((s,n)=>s+n.p+n.q,0))<1e-8);console.log('PASS: v29 startup, 98 self-tests, closure controls, spherical Canvas and project export');
+open('adaptive');byId('ad-test').click();assert.match(byId('ad-results').textContent,/^20\/20/);byId('ad-opposite').click();byId('ad-step').click();byId('save').click();const adaptiveProject=JSON.parse(await download.text());assert.ok(adaptiveProject.state.adaptive.delta.length===3*adaptiveProject.state.nodes.length);assert.ok(adaptiveProject.state.adaptive.spent<=6.000000001);console.log('PASS: v29 adaptive layer, 20 new checks, displacement and reserve export');
 await import('./check-v26.mjs');
 
 await import('./check-wallpaper.mjs');
