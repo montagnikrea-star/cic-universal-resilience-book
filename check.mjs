@@ -3,14 +3,14 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(html).digest('hex'),'d3d38413b0b8d815f9daae03c85a14e7873c3dec9a7b51ffe8db59517fb3dbb2','Release file changed; integrity verification failed');
+assert.equal(createHash('sha256').update(html).digest('hex'),'14632d2844d46d982642baf48405a4e121184117b1b0ca8164000e3ffeb6bbed','Release file changed; integrity verification failed');
 assert.match(html,/<html lang="en">/);
 assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
 assert.match(html,/script-src 'sha256-[^']+'/);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1);
-for(const name of ['unified','fundamental','world','science','timeline','causality','matter','studio','reliability','closure','adaptive','wallpaper','radiation','cycle']) assert.ok(html.includes('data-tab="'+name+'"'),name);
+for(const name of ['unified','fundamental','world','science','timeline','causality','matter','studio','reliability','closure','adaptive','wallpaper','radiation','cycle','nature']) assert.ok(html.includes('data-tab="'+name+'"'),name);
 const canvas=new Proxy({}, {get:(_,name)=>name==='createRadialGradient'||name==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
 const elements=new Map();let raf,download;
 function element(){return {textContent:'',value:'',checked:false,dataset:{},events:new Map(),children:[],getBoundingClientRect(){return {width:720,height:400}},getContext(type){return type==='webgl'?null:canvas},append(node){this.children.push(node)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},querySelectorAll(){return []},addEventListener(k,fn){this.events.set(k,fn)},click(){this.onclick?.()},toBlob(cb,type){cb(new Blob(['mock'],{type}))}}}
@@ -52,6 +52,11 @@ assert.ok(cy.harvested>0&&cy.reserve>=0);
 assert.ok(Math.abs(cy.harvested-cy.reserve-cy.correction-cy.reinforce-cy.closure)<1e-8);
 assert.ok(Math.abs(cp.world.energyIn+cy.reserve-cp.radiation.heat)<1e-8);
 console.log('PASS: 16 closed cycle tests, paid graph recovery and shared energy ledger');
+open('nature');byId('nt-test').click();console.log(byId('nt-results').textContent);assert.match(byId('nt-results').textContent,/^24\/24/);assert.doesNotMatch(byId('nt-results').textContent,/FAIL/);
+byId('nt-add').click();for(let i=0;i<12;i++)byId('nt-step').click();byId('save').click();const np=JSON.parse(await download.text()).state,nz=np.nature;
+assert.equal(nz.input,100);assert.ok(nz.delivered>0);assert.ok(Math.abs(nz.delivered+Object.values(nz.energy).reduce((a,b)=>a+b,0)+nz.water[1]+2*nz.water[2]+nz.carbon[1]+nz.carbon[2]-nz.input)<1e-8);
+assert.ok(Math.abs(np.world.energyIn-nz.delivered-np.radiation.heat+np.cycle.reserve)<1e-8);
+console.log('PASS: natural cycle source, heat coupling, 24 checks, project export');
 await import('./check-v29.mjs');
 
 await import('./check-self-network.mjs');
