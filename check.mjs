@@ -27,3 +27,5 @@ for(const [,script] of scripts){assert.ok(html.includes('sha256-'+createHash('sh
 byId('tests').click();console.log(byId('testResult').textContent);assert.match(byId('testResult').textContent,/^78\/78/);assert.doesNotMatch(byId('testResult').textContent,/FAIL/);
 for(let t=10;t<=250;t+=10)raf(t);open('closure');byId('cl-close').click();byId('cl-test').click();assert.match(byId('cl-results').textContent,/^15\/15/);open('world');assert.match(byId('spaceInfo').textContent,/сферичность/i);byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.closure&&p.state.rel&&p.state.fund&&p.state.temporal);assert.ok(p.state.nodes.length>=32);assert.ok(Math.abs(p.state.initial+p.state.source-p.state.lost-p.state.nodes.reduce((s,n)=>s+n.p+n.q,0))<1e-8);console.log('PASS: v28 startup, 78 self-tests, closure controls, spherical Canvas and project export');
 await import('./check-v26.mjs');
+
+await import('./check-wallpaper.mjs');
