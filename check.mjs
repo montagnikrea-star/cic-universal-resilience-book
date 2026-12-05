@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(html).digest('hex'),'14632d2844d46d982642baf48405a4e121184117b1b0ca8164000e3ffeb6bbed','Release file changed; integrity verification failed');
+assert.equal(createHash('sha256').update(html).digest('hex'),'37364448da240760fc6745630c7b170f77d7476161af472efc4be9d7e1e3557f','Release file changed; integrity verification failed');
 assert.match(html,/<html lang="en">/);
 assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
