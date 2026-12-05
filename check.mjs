@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(html).digest('hex'),'3b5610f566164c011c1b408b18257bf1406a7530b3ba447b7e63dbbfe93de138','Release file changed; integrity verification failed');
+assert.equal(createHash('sha256').update(html).digest('hex'),'6982db2b3dda6af95cfe597560b8ad8dd9afc66f14eb6da11486eb074a6be53f','Release file changed; integrity verification failed');
 assert.match(html,/<html lang="en">/);
 assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
@@ -36,6 +36,15 @@ byId('wp-size').value='1206x2622';byId('wp-png').click();assert.equal(download.t
 byId('wp-size').value='3840x2160';byId('wp-jpg').click();assert.equal(download.type,'image/jpeg');
 byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.adaptive&&p.state.fund&&p.state.world&&p.state.closure&&p.state.temporal);
 console.log('PASS: v30 whole-file SHA-256, CSP, English interface, shared graph, 98 tests, experiments and wallpaper export wiring (mock canvas).');
+open('radiation');byId('rad-add').click();byId('rad-test').click();
+assert.match(byId('rad-results').textContent,/^12\/12/);
+assert.doesNotMatch(byId('rad-results').textContent,/FAIL/);
+byId('rad-step').click();byId('rad-step').click();
+byId('save').click();const rp=JSON.parse(await download.text());
+assert.equal(rp.state.radiation.input,100);
+assert.ok(rp.state.radiation.heat>0);
+assert.ok(Math.abs(rp.state.radiation.heat-rp.state.world.energyIn)<1e-8);
+console.log('PASS: 12 radiation accounting tests, shared heat ledger and export');
 await import('./check-v29.mjs');
 
 await import('./check-self-network.mjs');
