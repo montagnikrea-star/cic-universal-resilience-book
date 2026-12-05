@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(html).digest('hex'),'8e2fe9a04a3b3f6987379fca61449fee2b116a4fb438f6c5607784fa11409035','Release file changed; integrity verification failed');
+assert.equal(createHash('sha256').update(html).digest('hex'),'3b5610f566164c011c1b408b18257bf1406a7530b3ba447b7e63dbbfe93de138','Release file changed; integrity verification failed');
 assert.match(html,/<html lang="en">/);
 assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
@@ -37,3 +37,5 @@ byId('wp-size').value='3840x2160';byId('wp-jpg').click();assert.equal(download.t
 byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.adaptive&&p.state.fund&&p.state.world&&p.state.closure&&p.state.temporal);
 console.log('PASS: v30 whole-file SHA-256, CSP, English interface, shared graph, 98 tests, experiments and wallpaper export wiring (mock canvas).');
 await import('./check-v29.mjs');
+
+await import('./check-self-network.mjs');
