@@ -1,32 +1,39 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+assert.equal(createHash('sha256').update(html).digest('hex'),'8e2fe9a04a3b3f6987379fca61449fee2b116a4fb438f6c5607784fa11409035','Release file changed; integrity verification failed');
+assert.match(html,/<html lang="en">/);
+assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
+assert.doesNotMatch(html,/<iframe\b/i);
+assert.match(html,/script-src 'sha256-[^']+'/);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1);
-for(const v of [26,27,28,29]){
-  const name='cic-v'+v+'.html';
-  assert.ok(html.includes('href="'+name+'"'));
-  const saved=readFileSync(new URL('./'+name,import.meta.url),'utf8');
-  assert.match(saved,new RegExp('<title>[^<]*v'+v));
-  for(const [,script] of saved.matchAll(/<script>([\s\S]*?)<\/script>/g))
-    assert.ok(saved.includes('sha256-'+createHash('sha256').update(script).digest('base64')));
-}
+for(const name of ['unified','fundamental','world','science','timeline','causality','matter','studio','reliability','closure','adaptive','wallpaper']) assert.ok(html.includes('data-tab="'+name+'"'),name);
 const canvas=new Proxy({}, {get:(_,name)=>name==='createRadialGradient'||name==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
 const elements=new Map();let raf,download;
-function element(){return {textContent:'',value:'',checked:false,dataset:{},events:new Map(),children:[],getBoundingClientRect(){return {width:720,height:400}},getContext(type){return type==='webgl'?null:canvas},append(node){this.children.push(node)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},querySelectorAll(){return []},addEventListener(k,fn){this.events.set(k,fn)},click(){this.onclick?.()}}}
+function element(){return {textContent:'',value:'',checked:false,dataset:{},events:new Map(),children:[],getBoundingClientRect(){return {width:720,height:400}},getContext(type){return type==='webgl'?null:canvas},append(node){this.children.push(node)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},querySelectorAll(){return []},addEventListener(k,fn){this.events.set(k,fn)},click(){this.onclick?.()},toBlob(cb,type){cb(new Blob(['mock'],{type}))}}}
 function byId(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)}
 for(const [tag] of html.matchAll(/<input\b[^>]*>/g)){const id=tag.match(/\bid="([^"]+)"/)?.[1];if(!id)continue;byId(id).checked=/\bchecked\b/.test(tag);byId(id).value=tag.match(/\bvalue="([^"]*)"/)?.[1]??'';}
 for(const m of html.matchAll(/<select\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)){byId(m[1]).value=m[2].match(/<option[^>]*value="([^"]+)"[^>]*selected/)?.[1]??m[2].match(/<option[^>]*value="([^"]+)"/)?.[1]??'';}
 byId('legacyData').textContent=html.match(/<script id="legacyData"[^>]*>([\s\S]*?)<\/script>/)[1];
 const open=tab=>byId('nav').events.get('click')({target:{closest(){return {dataset:{tab}}}}});
 const document={getElementById:byId,hidden:false,createElement:element,addEventListener(){},querySelectorAll(){return []},querySelector(s){return {click(){open(s.match(/data-tab="([^"]+)"/)[1])}}}};
-const browser={document,window:{},performance,atob,Blob,URL:{createObjectURL(blob){download=blob;return 'blob:local'},revokeObjectURL(){}},setTimeout(fn,d){if(d===0)fn()},requestAnimationFrame(fn){raf=fn;return 1}};
+const browser={document,window:{},performance,atob,Blob,URL:{createObjectURL(blob){download=blob;return 'blob:local'},revokeObjectURL(){}},setTimeout(fn,d){if(d===0||d===20)fn()},requestAnimationFrame(fn){raf=fn;return 1}};
 for(const [,script] of scripts){assert.ok(html.includes('sha256-'+createHash('sha256').update(script).digest('base64')));runInNewContext(script,browser,{timeout:15000});}
-byId('tests').click();console.log(byId('testResult').textContent);assert.match(byId('testResult').textContent,/^98\/98/);assert.doesNotMatch(byId('testResult').textContent,/FAIL/);
-for(let t=10;t<=250;t+=10)raf(t);open('closure');byId('cl-close').click();byId('cl-test').click();assert.match(byId('cl-results').textContent,/^15\/15/);open('world');assert.match(byId('spaceInfo').textContent,/сферичность/i);byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.closure&&p.state.rel&&p.state.fund&&p.state.temporal);assert.ok(p.state.nodes.length>=32);assert.ok(Math.abs(p.state.initial+p.state.source-p.state.lost-p.state.nodes.reduce((s,n)=>s+n.p+n.q,0))<1e-8);console.log('PASS: v29 startup, 98 self-tests, closure controls, spherical Canvas and project export');
-open('adaptive');byId('ad-test').click();assert.match(byId('ad-results').textContent,/^20\/20/);byId('ad-opposite').click();byId('ad-step').click();byId('save').click();const adaptiveProject=JSON.parse(await download.text());assert.ok(adaptiveProject.state.adaptive.delta.length===3*adaptiveProject.state.nodes.length);assert.ok(adaptiveProject.state.adaptive.spent<=6.000000001);console.log('PASS: v29 adaptive layer, 20 new checks, displacement and reserve export');
-await import('./check-v26.mjs');
 
-await import('./check-wallpaper.mjs');
+byId('u-run').click();
+byId('tests').click();
+assert.match(byId('testResult').textContent,/^98\/98/);
+assert.doesNotMatch(byId('testResult').textContent,/FAIL/);
+for(const tab of ['fundamental','world','science','timeline','causality','matter','reliability','closure','adaptive','wallpaper','unified'])open(tab);
+byId('u-steps').value='4';byId('u-scenario').value='conserve';byId('u-experiment').click();
+const r=JSON.parse(byId('u-report').textContent);
+assert.ok(r.sourceUnchanged&&r.after.time>r.before.time);
+open('wallpaper');byId('wp-live').checked=false;byId('wp-refresh').click();assert.match(byId('wp-info').textContent,/displayed nodes/);
+byId('wp-size').value='1206x2622';byId('wp-png').click();assert.equal(download.type,'image/png');
+byId('wp-size').value='3840x2160';byId('wp-jpg').click();assert.equal(download.type,'image/jpeg');
+byId('save').click();const p=JSON.parse(await download.text());assert.ok(p.state.adaptive&&p.state.fund&&p.state.world&&p.state.closure&&p.state.temporal);
+console.log('PASS: v30 whole-file SHA-256, CSP, English interface, shared graph, 98 tests, experiments and wallpaper export wiring (mock canvas).');
+await import('./check-v29.mjs');

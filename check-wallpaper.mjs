@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {createHash} from 'node:crypto';
 const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
-const html=read('cic-wallpaper.html'), index=read('index.html');
+const html=read('cic-wallpaper.html'), index=read('cic-v29-unified.html');
 assert.ok(index.includes('href="cic-wallpaper.html"'));
 assert.ok(html.includes('src="cic-wallpaper.js"'));
 assert.ok(html.includes("connect-src 'none'"));

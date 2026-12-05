@@ -20,10 +20,13 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
-          cp cic-wallpaper.html cic-wallpaper.js site/
+          # Old public routes now point to the unified application.
           for version in cic-v*.html; do
-            if [ -f "$version" ]; then cp -- "$version" site/; fi
+            if [ -f "$version" ]; then
+              printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html#unified"><title>CIC Unified World Studio</title><a href="./index.html#unified">Open the unified studio</a></html>' > "site/$version"
+            fi
           done
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html#wallpaper"><title>CIC Wallpaper Studio</title><a href="./index.html#wallpaper">Open Wallpaper Studio</a></html>' > site/cic-wallpaper.html
       - if: github.event_name != 'schedule'
         uses: actions/upload-pages-artifact@v4
         with:
