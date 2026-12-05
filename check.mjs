@@ -3,14 +3,14 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(html).digest('hex'),'37364448da240760fc6745630c7b170f77d7476161af472efc4be9d7e1e3557f','Release file changed; integrity verification failed');
+assert.equal(createHash('sha256').update(html).digest('hex'),'c6fe53e5178743314f8f934ba313464fd3929c8e4bda6db9983a7ce07c4e22d7','Release file changed; integrity verification failed');
 assert.match(html,/<html lang="en">/);
 assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
 assert.match(html,/script-src 'sha256-[^']+'/);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1);
-for(const name of ['unified','fundamental','world','science','timeline','causality','matter','studio','reliability','closure','adaptive','wallpaper','radiation','cycle','nature']) assert.ok(html.includes('data-tab="'+name+'"'),name);
+for(const name of ['unified','fundamental','world','science','timeline','causality','matter','studio','reliability','closure','adaptive','wallpaper','radiation','cycle','nature','transformer']) assert.ok(html.includes('data-tab="'+name+'"'),name);
 const canvas=new Proxy({}, {get:(_,name)=>name==='createRadialGradient'||name==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
 const elements=new Map();let raf,download;
 function element(){return {textContent:'',value:'',checked:false,dataset:{},events:new Map(),children:[],getBoundingClientRect(){return {width:720,height:400}},getContext(type){return type==='webgl'?null:canvas},append(node){this.children.push(node)},replaceChildren(...nodes){this.children=nodes},setAttribute(){},querySelectorAll(){return []},addEventListener(k,fn){this.events.set(k,fn)},click(){this.onclick?.()},toBlob(cb,type){cb(new Blob(['mock'],{type}))}}}
@@ -57,6 +57,11 @@ byId('nt-add').click();for(let i=0;i<12;i++)byId('nt-step').click();byId('save')
 assert.equal(nz.input,100);assert.ok(nz.delivered>0);assert.ok(Math.abs(nz.delivered+Object.values(nz.energy).reduce((a,b)=>a+b,0)+nz.water[1]+2*nz.water[2]+nz.carbon[1]+nz.carbon[2]-nz.input)<1e-8);
 assert.ok(Math.abs(np.world.energyIn-nz.delivered-np.radiation.heat+np.cycle.reserve)<1e-8);
 console.log('PASS: natural cycle source, heat coupling, 24 checks, project export');
+open('transformer');byId('ct-test').click();console.log(byId('ct-results').textContent);assert.match(byId('ct-results').textContent,/^18\/18/);assert.doesNotMatch(byId('ct-results').textContent,/FAIL/);
+byId('ct-enabled').checked=true;byId('ct-enabled').onchange();byId('ct-step').click();byId('save').click();const ct=JSON.parse(await download.text()).state;
+assert.ok(ct.transformer.input>0&&Math.abs(ct.transformer.heat-ct.transformer.input)<1e-8);
+assert.ok(Math.abs(ct.world.energyIn-ct.nature.delivered-ct.radiation.heat+ct.cycle.reserve-ct.transformer.heat)<1e-8);
+console.log('PASS: CT closed secondary, source and heat ledger, 18 checks');
 await import('./check-v29.mjs');
 
 await import('./check-self-network.mjs');
