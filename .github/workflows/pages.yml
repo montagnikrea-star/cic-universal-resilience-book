@@ -20,6 +20,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
+          cp cic-grid380.js cic-native381.js cic-feedback382.js cic-mobile384.js cic-energy390.js cic-invariant400.js cic-hamilton410.js cic-passive-hamiltonian.html site/
           # Old public routes now point to the unified application.
           for version in cic-v*.html; do
             if [ -f "$version" ]; then
