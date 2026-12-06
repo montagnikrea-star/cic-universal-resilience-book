@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const release = {
-  "index.html": "9150e3e4e203f3545c35aa79a62edd5b0d309d23a29466f28ab8c32cc0fff4e6",
+  "index.html": "d8247c2eba9de2553c8e53576d5ba7ca971ebb10f8c18342176e20106a3c9c5a",
   "cic-grid380.js": "b6fd486f52d644bf3f7509d48b1f52bd65243d6d466e37ed2cd92e54ee57f26a",
   "cic-native381.js": "8c38cf4f3b1329696c2605b3eb14f1e3194a14de86b246825fcd43286ad1f55f",
   "cic-feedback382.js": "ed37560b2d7786fe4b261d3e08784f5f76ea7b683803e9b4f8bbcd971da80234",
@@ -20,7 +20,10 @@ assert.doesNotMatch(html,/\p{Script=Cyrillic}/u);
 assert.doesNotMatch(html,/<iframe\b/i);
 assert.match(html,/script-src 'self' 'sha256-[^']+'/);
 assert.doesNotMatch(html,/script-src[^;]*'unsafe-(?:inline|eval)'/);
-const external=[...html.matchAll(/<script src="([^\"]+)"><\/script>/g)].map(x=>x[1]);
+const tags=[...html.matchAll(/<script src="([^"]+)" integrity="sha256-([^"]+)"><\/script>/g)];
+const external=tags.map(x=>x[1]);
+assert.equal([...html.matchAll(/<script\s+src=/g)].length,tags.length,'Every external script requires SRI');
+for(const [,path,digest] of tags) assert.equal(createHash('sha256').update(readFileSync(new URL('./'+path,import.meta.url))).digest('base64'),digest,'SRI mismatch: '+path);
 assert.deepEqual(external,Object.keys(release).filter(p=>p.endsWith('.js')));
 assert.doesNotMatch(readFileSync(new URL('./cic-passive-hamiltonian.html',import.meta.url),'utf8'),/<script\b/i);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

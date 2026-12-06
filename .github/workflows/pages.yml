@@ -2,6 +2,8 @@ name: CIC checks and publication
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * *'
@@ -16,7 +18,7 @@ jobs:
         with:
           node-version: '24'
       - run: node check.mjs
-      - if: github.event_name != 'schedule'
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p site
           cp index.html site/index.html
@@ -28,12 +30,12 @@ jobs:
             fi
           done
           printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html#wallpaper"><title>CIC Wallpaper Studio</title><a href="./index.html#wallpaper">Open Wallpaper Studio</a></html>' > site/cic-wallpaper.html
-      - if: github.event_name != 'schedule'
+      - if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site
   publish:
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: check
     runs-on: ubuntu-latest
     permissions:
